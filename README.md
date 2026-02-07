@@ -85,7 +85,7 @@ External Services
 ### 1. Clone and install
 
 ```bash
-git clone https://github.com/your-username/memoria.git
+git clone https://github.com/natyavidhan/memoria.git
 cd memoria
 
 python -m venv .venv
