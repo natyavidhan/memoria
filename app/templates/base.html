@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {% block meta %}
+    <title>{% block title %}{{ site_name|default("Memoria") }}{% endblock %}</title>
+    <meta name="description" content="{% block description %}AI-powered blog engine{% endblock %}">
+    {% endblock %}
+    <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block head_extra %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+    {% block nav %}
+    <nav class="navbar">
+        <div class="container nav-container">
+            <a href="{{ url_for('blog.index') }}" class="nav-brand">
+                <span class="brand-icon">◈</span> {{ config.SITE_NAME }}
+            </a>
+            <div class="nav-links">
+                <a href="{{ url_for('blog.index') }}">Blog</a>
+                <a href="{{ url_for('blog.rss') }}" title="RSS Feed">RSS</a>
+                {% if session.get('user_id') %}
+                <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('auth.logout') }}">Logout</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+    {% endblock %}
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="container">
+        {% for category, message in messages %}
+        <div class="flash flash-{{ category }}">{{ message }}</div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    <main class="{% block main_class %}container{% endblock %}">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; {{ config.SITE_NAME }} · Powered by Memoria</p>
+        </div>
+    </footer>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,137 @@
+"""
+Memoria — SEO Service
+Generates meta tags, JSON-LD structured data, sitemaps, and RSS feeds.
+"""
+
+import logging
+from datetime import datetime, timezone
+from xml.etree.ElementTree import Element, SubElement, tostring
+
+from flask import current_app
+
+from .blog_service import list_posts
+
+logger = logging.getLogger(__name__)
+
+
+def generate_post_seo(post: dict) -> dict:
+    """
+    Generate SEO metadata for a single post.
+    Returns a dict with all SEO fields needed by templates / API.
+    """
+    site_url = current_app.config["SITE_URL"]
+    site_name = current_app.config["SITE_NAME"]
+
+    post_url = f"{site_url}/post/{post['slug']}"
+
+    return {
+        "title": f"{post['title']} | {site_name}",
+        "meta_description": post.get("meta_description", post.get("excerpt", ""))[:160],
+        "canonical_url": post_url,
+        "og": {
+            "og:title": post["title"],
+            "og:description": post.get("meta_description", post.get("excerpt", ""))[:200],
+            "og:url": post_url,
+            "og:type": "article",
+            "og:image": post.get("og_image_url", ""),
+            "og:site_name": site_name,
+        },
+        "twitter": {
+            "twitter:card": "summary_large_image" if post.get("og_image_url") else "summary",
+            "twitter:title": post["title"],
+            "twitter:description": post.get("meta_description", post.get("excerpt", ""))[:200],
+            "twitter:image": post.get("og_image_url", ""),
+        },
+        "json_ld": _generate_json_ld(post, post_url, site_name),
+    }
+
+
+def _generate_json_ld(post: dict, post_url: str, site_name: str) -> dict:
+    """Generate JSON-LD structured data for a BlogPosting."""
+    return {
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        "headline": post["title"],
+        "description": post.get("meta_description", post.get("excerpt", "")),
+        "url": post_url,
+        "datePublished": post.get("published_at", post.get("created_at", "")),
+        "dateModified": post.get("updated_at", post.get("created_at", "")),
+        "image": post.get("og_image_url", ""),
+        "author": {
+            "@type": "Organization",
+            "name": site_name,
+        },
+        "publisher": {
+            "@type": "Organization",
+            "name": site_name,
+        },
+        "keywords": ", ".join(post.get("tags", [])),
+        "mainEntityOfPage": {
+            "@type": "WebPage",
+            "@id": post_url,
+        },
+    }
+
+
+def generate_sitemap_xml() -> str:
+    """Generate an XML sitemap for all published posts."""
+    site_url = current_app.config["SITE_URL"]
+
+    urlset = Element("urlset")
+    urlset.set("xmlns", "http://www.sitemaps.org/schemas/sitemap/0.9")
+
+    # Homepage
+    url_el = SubElement(urlset, "url")
+    SubElement(url_el, "loc").text = site_url
+    SubElement(url_el, "changefreq").text = "daily"
+    SubElement(url_el, "priority").text = "1.0"
+
+    # All published posts
+    result = list_posts(status="published", per_page=1000)
+    for post in result["posts"]:
+        url_el = SubElement(urlset, "url")
+        SubElement(url_el, "loc").text = f"{site_url}/post/{post['slug']}"
+        if post.get("updated_at"):
+            SubElement(url_el, "lastmod").text = post["updated_at"][:10]
+        SubElement(url_el, "changefreq").text = "weekly"
+        SubElement(url_el, "priority").text = "0.8"
+
+    return '<?xml version="1.0" encoding="UTF-8"?>\n' + tostring(
+        urlset, encoding="unicode"
+    )
+
+
+def generate_rss_feed() -> str:
+    """Generate an RSS 2.0 feed for published posts."""
+    from feedgen.feed import FeedGenerator
+
+    site_url = current_app.config["SITE_URL"]
+    site_name = current_app.config["SITE_NAME"]
+
+    fg = FeedGenerator()
+    fg.title(site_name)
+    fg.link(href=site_url, rel="alternate")
+    fg.description(f"Latest posts from {site_name}")
+    fg.language("en")
+
+    result = list_posts(status="published", per_page=20)
+    for post in result["posts"]:
+        fe = fg.add_entry()
+        fe.id(f"{site_url}/post/{post['slug']}")
+        fe.title(post["title"])
+        fe.link(href=f"{site_url}/post/{post['slug']}")
+        fe.description(post.get("excerpt", ""))
+
+        if post.get("published_at"):
+            try:
+                pub_date = datetime.fromisoformat(
+                    post["published_at"].replace("Z", "+00:00")
+                )
+                fe.published(pub_date)
+            except (ValueError, TypeError):
+                pass
+
+        for tag in post.get("tags", []):
+            fe.category(term=tag)
+
+    return fg.rss_str(pretty=True).decode("utf-8")

@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Edit: {{ post.title }} · {{ config.SITE_NAME }}{% endblock %}
+{% block body_class %}admin-page editor-page{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/easymde/dist/easymde.min.css">
+{% endblock %}
+
+{% block content %}
+<div class="editor-layout">
+    <!-- Top Bar -->
+    <div class="editor-topbar">
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-ghost btn-small">&larr; Dashboard</a>
+        <div class="editor-topbar-actions">
+            <span id="save-status" class="save-status">Unsaved</span>
+            <button id="save-btn" class="btn btn-primary btn-small" onclick="savePost()">Save</button>
+            <button id="publish-btn" class="btn btn-success btn-small" onclick="publishPost()">
+                {{ 'Unpublish' if post.status == 'published' else 'Publish' }}
+            </button>
+        </div>
+    </div>
+
+    <div class="editor-body">
+        <!-- Main Editor Column -->
+        <div class="editor-main">
+            <!-- Title -->
+            <input type="text" id="post-title" class="editor-title-input"
+                   value="{{ post.title }}" placeholder="Post title...">
+
+            <!-- Markdown Editor -->
+            <textarea id="editor">{{ post.markdown_content }}</textarea>
+        </div>
+
+        <!-- Sidebar -->
+        <aside class="editor-sidebar">
+            <!-- Metadata Panel -->
+            <div class="sidebar-panel">
+                <h3>Post Settings</h3>
+
+                <div class="form-group">
+                    <label for="post-slug">Slug</label>
+                    <input type="text" id="post-slug" value="{{ post.slug }}" placeholder="post-url-slug">
+                </div>
+
+                <div class="form-group">
+                    <label for="post-excerpt">Excerpt</label>
+                    <textarea id="post-excerpt" rows="3" placeholder="Brief summary...">{{ post.excerpt or '' }}</textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="post-tags">Tags (comma-separated)</label>
+                    <input type="text" id="post-tags" value="{{ post.tags | join(', ') }}" placeholder="tech, ai, report">
+                </div>
+
+                <div class="form-group">
+                    <label for="post-meta">Meta Description</label>
+                    <textarea id="post-meta" rows="2" maxlength="160"
+                              placeholder="SEO description (max 160 chars)">{{ post.meta_description or '' }}</textarea>
+                    <span class="char-count" id="meta-count">0/160</span>
+                </div>
+
+                <div class="form-group">
+                    <label for="post-og-image">OG Image URL</label>
+                    <input type="text" id="post-og-image" value="{{ post.og_image_url or '' }}" placeholder="https://...">
+                </div>
+            </div>
+
+            <!-- Image Gallery -->
+            <div class="sidebar-panel">
+                <h3>Images</h3>
+                <div id="image-gallery" class="image-gallery">
+                    {% for img in images %}
+                    <div class="image-thumb" onclick="insertImage('{{ img.alt_text }}', '{{ img.public_url }}')">
+                        <img src="{{ img.public_url }}" alt="{{ img.alt_text }}" loading="lazy">
+                        <span class="image-caption">{{ img.caption[:40] }}{% if img.caption|length > 40 %}...{% endif %}</span>
+                    </div>
+                    {% else %}
+                    <p class="empty-hint">No images yet.</p>
+                    {% endfor %}
+                </div>
+
+                <!-- Upload Image -->
+                <div class="image-upload-area">
+                    <input type="file" id="image-upload" accept="image/*" hidden>
+                    <button class="btn btn-small btn-full" onclick="document.getElementById('image-upload').click()">
+                        📷 Upload Image
+                    </button>
+                    <div id="upload-progress" class="upload-progress" style="display:none;">
+                        Uploading...
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </div>
+</div>
+
+{% block scripts %}
+<input type="hidden" name="csrf_token" id="csrf-token" value="{{ csrf_token() }}">
+<script src="https://cdn.jsdelivr.net/npm/easymde/dist/easymde.min.js"></script>
+<script src="{{ url_for('static', filename='js/editor.js') }}"></script>
+<script>
+    // Initialize the editor with post data
+    window.MEMORIA_POST = {
+        id: "{{ post.id }}",
+        status: "{{ post.status }}",
+        csrfToken: "{{ csrf_token() }}",
+    };
+</script>
+{% endblock %}
+{% endblock %}

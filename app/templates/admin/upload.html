@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Upload PDF · {{ config.SITE_NAME }}{% endblock %}
+{% block body_class %}admin-page{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="admin-header">
+    <h1>Upload Document</h1>
+    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-ghost">&larr; Dashboard</a>
+</div>
+
+<div class="upload-area">
+    <form method="POST" action="{{ url_for('admin.upload_pdf') }}" enctype="multipart/form-data"
+          id="upload-form" class="upload-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="dropzone" id="dropzone">
+            <div class="dropzone-content">
+                <span class="dropzone-icon">📄</span>
+                <h3>Drop your PDF here</h3>
+                <p>or click to browse</p>
+                <p class="dropzone-hint">Maximum file size: {{ config.MAX_CONTENT_LENGTH // (1024*1024) }}MB</p>
+            </div>
+            <input type="file" name="pdf" id="pdf-input" accept=".pdf" required hidden>
+        </div>
+
+        <div id="file-preview" class="file-preview" style="display: none;">
+            <span class="file-icon">📄</span>
+            <span id="file-name" class="file-name"></span>
+            <button type="button" id="clear-file" class="btn btn-small btn-ghost">✕</button>
+        </div>
+
+        <div class="upload-info">
+            <h4>What happens next:</h4>
+            <ol>
+                <li>Text and images are extracted from the PDF</li>
+                <li>Images are captioned by AI for contextual placement</li>
+                <li>The document is structured into a Markdown blog post (original text preserved)</li>
+                <li>A draft post is created for you to review and edit</li>
+            </ol>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full" id="submit-btn" disabled>
+            Upload & Process
+        </button>
+    </form>
+</div>
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('pdf-input');
+    const filePreview = document.getElementById('file-preview');
+    const fileName = document.getElementById('file-name');
+    const clearBtn = document.getElementById('clear-file');
+    const submitBtn = document.getElementById('submit-btn');
+
+    dropzone.addEventListener('click', () => fileInput.click());
+
+    dropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropzone.classList.add('dragover');
+    });
+
+    dropzone.addEventListener('dragleave', () => {
+        dropzone.classList.remove('dragover');
+    });
+
+    dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('dragover');
+        if (e.dataTransfer.files.length) {
+            fileInput.files = e.dataTransfer.files;
+            showFile(e.dataTransfer.files[0]);
+        }
+    });
+
+    fileInput.addEventListener('change', () => {
+        if (fileInput.files.length) showFile(fileInput.files[0]);
+    });
+
+    clearBtn.addEventListener('click', () => {
+        fileInput.value = '';
+        filePreview.style.display = 'none';
+        dropzone.style.display = 'flex';
+        submitBtn.disabled = true;
+    });
+
+    function showFile(file) {
+        fileName.textContent = file.name + ' (' + (file.size / 1024 / 1024).toFixed(1) + ' MB)';
+        filePreview.style.display = 'flex';
+        dropzone.style.display = 'none';
+        submitBtn.disabled = false;
+    }
+});
+</script>
+{% endblock %}
+{% endblock %}

@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · {{ config.SITE_NAME }}{% endblock %}
+{% block body_class %}admin-page{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="admin-header">
+    <h1>Dashboard</h1>
+    <div class="admin-actions">
+        <a href="{{ url_for('admin.new_post') }}" class="btn btn-primary">+ New Post</a>
+        <a href="{{ url_for('admin.upload_page') }}" class="btn btn-secondary">📄 Upload PDF</a>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="admin-filters">
+    <form method="GET" class="filter-form">
+        <input type="text" name="q" value="{{ search }}" placeholder="Search posts..." class="input-search">
+        <select name="status" onchange="this.form.submit()">
+            <option value="">All Status</option>
+            <option value="draft" {% if status_filter == 'draft' %}selected{% endif %}>Drafts</option>
+            <option value="published" {% if status_filter == 'published' %}selected{% endif %}>Published</option>
+        </select>
+        <button type="submit" class="btn btn-small">Search</button>
+    </form>
+</div>
+
+<!-- Posts Table -->
+<div class="posts-table-wrap">
+    <table class="posts-table">
+        <thead>
+            <tr>
+                <th>Title</th>
+                <th>Status</th>
+                <th>Tags</th>
+                <th>Created</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for post in posts %}
+            <tr>
+                <td class="post-title-cell">
+                    <a href="{{ url_for('admin.editor', post_id=post.id) }}">{{ post.title }}</a>
+                    {% if post.source_pdf_path %}
+                    <span class="badge badge-pdf" title="Generated from PDF">PDF</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <span class="badge badge-{{ post.status }}">{{ post.status }}</span>
+                </td>
+                <td class="tags-cell">
+                    {% for tag in post.tags[:3] %}
+                    <span class="tag-pill">{{ tag }}</span>
+                    {% endfor %}
+                    {% if post.tags|length > 3 %}
+                    <span class="tag-pill tag-more">+{{ post.tags|length - 3 }}</span>
+                    {% endif %}
+                </td>
+                <td class="date-cell">{{ post.created_at[:10] }}</td>
+                <td class="actions-cell">
+                    <a href="{{ url_for('admin.editor', post_id=post.id) }}" class="btn btn-small">Edit</a>
+                    {% if post.status == 'published' %}
+                    <a href="{{ url_for('blog.post_detail', slug=post.slug) }}" class="btn btn-small btn-ghost" target="_blank">View</a>
+                    {% endif %}
+                    <form method="POST" action="{{ url_for('admin.delete_post', post_id=post.id) }}"
+                          class="inline-form" onsubmit="return confirm('Delete this post?')">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-small btn-danger">Delete</button>
+                    </form>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="5" class="empty-state">
+                    <p>No posts yet.</p>
+                    <a href="{{ url_for('admin.upload_page') }}" class="btn btn-primary">Upload your first PDF</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Pagination -->
+{% if total > per_page %}
+<div class="pagination">
+    {% if page > 1 %}
+    <a href="?page={{ page - 1 }}&q={{ search }}&status={{ status_filter }}" class="btn btn-small">&laquo; Previous</a>
+    {% endif %}
+    <span class="page-info">Page {{ page }} · {{ total }} posts</span>
+    {% if total > page * per_page %}
+    <a href="?page={{ page + 1 }}&q={{ search }}&status={{ status_filter }}" class="btn btn-small">Next &raquo;</a>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Processing · {{ config.SITE_NAME }}{% endblock %}
+{% block body_class %}admin-page{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="processing-page">
+    <div class="processing-card">
+        <div class="processing-spinner" id="spinner"></div>
+        <h2 id="status-title">Processing your document...</h2>
+        <p id="status-message" class="status-message">Starting PDF extraction...</p>
+        <div class="progress-bar-container">
+            <div class="progress-bar" id="progress-bar"></div>
+        </div>
+        <p class="status-hint">This may take a minute. Please don't close this page.</p>
+
+        <div id="result-actions" style="display: none;">
+            <a id="edit-link" href="#" class="btn btn-primary">Edit Post</a>
+            <a href="{{ url_for('admin.dashboard') }}" class="btn btn-ghost">Dashboard</a>
+        </div>
+
+        <div id="error-actions" style="display: none;">
+            <a href="{{ url_for('admin.upload_page') }}" class="btn btn-primary">Try Again</a>
+            <a href="{{ url_for('admin.dashboard') }}" class="btn btn-ghost">Dashboard</a>
+        </div>
+    </div>
+</div>
+
+{% block scripts %}
+<script>
+const taskId = "{{ task_id }}";
+const pollInterval = 2000;
+let step = 0;
+const steps = ['Extracting text...', 'Processing images...', 'Formatting with AI...', 'Almost done...'];
+
+function poll() {
+    fetch(`/admin/status/${taskId}`)
+        .then(r => r.json())
+        .then(data => {
+            document.getElementById('status-message').textContent = data.message || 'Working...';
+
+            // Animate progress bar
+            step = Math.min(step + 1, 90);
+            document.getElementById('progress-bar').style.width = step + '%';
+
+            if (data.status === 'complete') {
+                document.getElementById('progress-bar').style.width = '100%';
+                document.getElementById('status-title').textContent = 'Done! 🎉';
+                document.getElementById('spinner').classList.add('done');
+                document.getElementById('result-actions').style.display = 'flex';
+                document.getElementById('edit-link').href = `/admin/edit/${data.post_id}`;
+                return;
+            }
+
+            if (data.status === 'error') {
+                document.getElementById('progress-bar').classList.add('error');
+                document.getElementById('status-title').textContent = 'Something went wrong';
+                document.getElementById('spinner').classList.add('error');
+                document.getElementById('error-actions').style.display = 'flex';
+                return;
+            }
+
+            setTimeout(poll, pollInterval);
+        })
+        .catch(() => setTimeout(poll, pollInterval * 2));
+}
+
+poll();
+</script>
+{% endblock %}
+{% endblock %}

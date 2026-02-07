@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}{% if current_tag %}{{ current_tag }} · {% endif %}{% if search %}Search: {{ search }} · {% endif %}{{ site_name }}{% endblock %}
+{% block description %}Latest posts from {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="blog-header">
+    <h1>
+        {% if current_tag %}
+            Posts tagged <span class="highlight">"{{ current_tag }}"</span>
+            <a href="{{ url_for('blog.index') }}" class="btn btn-small btn-ghost">Clear</a>
+        {% elif search %}
+            Search results for <span class="highlight">"{{ search }}"</span>
+            <a href="{{ url_for('blog.index') }}" class="btn btn-small btn-ghost">Clear</a>
+        {% else %}
+            Latest Posts
+        {% endif %}
+    </h1>
+    <p class="blog-subtitle">{{ total }} post{{ 's' if total != 1 }} found</p>
+</div>
+
+<!-- Search bar -->
+<form class="blog-search" method="GET" action="{{ url_for('blog.index') }}">
+    <input type="text" name="q" value="{{ search or '' }}" placeholder="Search posts..." class="input-search">
+    <button type="submit" class="btn btn-small">Search</button>
+</form>
+
+<!-- Tags cloud -->
+{% if all_tags %}
+<div class="tags-cloud">
+    {% for tag in all_tags[:15] %}
+    <a href="{{ url_for('blog.tag_page', tag=tag.name) }}"
+       class="tag-pill {% if current_tag == tag.name %}active{% endif %}">
+        {{ tag.name }} <span class="tag-count">{{ tag.count }}</span>
+    </a>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- Post Grid -->
+<div class="post-grid">
+    {% for post in posts %}
+    <article class="post-card">
+        {% if post.og_image_url %}
+        <div class="post-card-image">
+            <a href="{{ url_for('blog.post_detail', slug=post.slug) }}">
+                <img src="{{ post.og_image_url }}" alt="{{ post.title }}" loading="lazy">
+            </a>
+        </div>
+        {% endif %}
+        <div class="post-card-body">
+            <div class="post-card-tags">
+                {% for tag in post.tags[:3] %}
+                <a href="{{ url_for('blog.tag_page', tag=tag) }}" class="tag-pill small">{{ tag }}</a>
+                {% endfor %}
+            </div>
+            <h2 class="post-card-title">
+                <a href="{{ url_for('blog.post_detail', slug=post.slug) }}">{{ post.title }}</a>
+            </h2>
+            <p class="post-card-excerpt">{{ post.excerpt or '' }}</p>
+            <div class="post-card-meta">
+                <time datetime="{{ post.published_at or post.created_at }}">
+                    {{ (post.published_at or post.created_at)[:10] }}
+                </time>
+            </div>
+        </div>
+    </article>
+    {% else %}
+    <div class="empty-state">
+        <h2>No posts yet</h2>
+        <p>Check back soon for new content.</p>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Pagination -->
+{% if total_pages > 1 %}
+<nav class="pagination">
+    {% if page > 1 %}
+    <a href="?page={{ page - 1 }}{% if current_tag %}&tag={{ current_tag }}{% endif %}{% if search %}&q={{ search }}{% endif %}"
+       class="btn btn-small">&laquo; Newer</a>
+    {% endif %}
+    <span class="page-info">Page {{ page }} of {{ total_pages }}</span>
+    {% if page < total_pages %}
+    <a href="?page={{ page + 1 }}{% if current_tag %}&tag={{ current_tag }}{% endif %}{% if search %}&q={{ search }}{% endif %}"
+       class="btn btn-small">Older &raquo;</a>
+    {% endif %}
+</nav>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,51 @@
+version: "3.9"
+
+services:
+  # ─── Memoria Flask App ──────────────────────────────────
+  memoria:
+    build: .
+    ports:
+      - "${PORT:-8000}:8000"
+    env_file:
+      - .env
+    environment:
+      - FLASK_ENV=production
+      - FLASK_DEBUG=0
+      - MOONDREAM_ENDPOINT=${MOONDREAM_ENDPOINT:-http://moondream:2020/v1}
+    depends_on:
+      moondream:
+        condition: service_started
+        required: false
+    restart: unless-stopped
+    networks:
+      - memoria-net
+    volumes:
+      - ./uploads:/app/uploads  # temp storage for processing
+
+  # ─── Moondream Station (Optional) ──────────────────────
+  # Start with: docker compose --profile with-moondream up
+  moondream:
+    image: python:3.12-slim
+    command: >
+      bash -c "pip install --quiet moondream-station &&
+               moondream-station start 2020"
+    ports:
+      - "2020:2020"
+    volumes:
+      - moondream-models:/root/.moondream
+    profiles:
+      - with-moondream
+    restart: unless-stopped
+    networks:
+      - memoria-net
+    deploy:
+      resources:
+        limits:
+          memory: 6G
+
+volumes:
+  moondream-models:
+
+networks:
+  memoria-net:
+    driver: bridge
