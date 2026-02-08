@@ -30,10 +30,9 @@ class Config:
     GROQ_MODEL = os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile")
 
     # --- Moondream ---
-    MOONDREAM_ENDPOINT = os.environ.get(
-        "MOONDREAM_ENDPOINT", "http://localhost:2020/v1"
-    )
     MOONDREAM_API_KEY = os.environ.get("MOONDREAM_API_KEY", "")
+    MOONDREAM_MODEL = os.environ.get("MOONDREAM_MODEL", "vikhyatk/moondream2")
+    MOONDREAM_REVISION = os.environ.get("MOONDREAM_REVISION", "2025-06-21")
 
     # --- Admin ---
     ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "admin@memoria.local")

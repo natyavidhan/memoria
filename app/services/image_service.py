@@ -1,7 +1,10 @@
 """
 Memoria — Image Service
 Handles Moondream captioning and Supabase Storage uploads.
-Moondream is configurable: local (Moondream Station) or cloud.
+Supports three modes:
+  1. Local model — loads vikhyatk/moondream2 directly via transformers (GPU/CPU)
+  2. Cloud SDK  — uses the moondream Python package with an API key
+  3. Disabled   — gracefully returns placeholder values
 """
 
 import io
@@ -9,39 +12,73 @@ import logging
 import uuid
 from typing import Optional
 
+import torch
 from flask import current_app
 from PIL import Image
 
 logger = logging.getLogger(__name__)
 
-# Lazy-initialized moondream model reference
+# Lazy-initialized model reference (either HF model or cloud SDK client)
 _model = None
+_model_mode = None  # "local" or "cloud"
+
+
+def _get_device() -> str:
+    """Pick the best available device."""
+    if torch.cuda.is_available():
+        return "cuda"
+    if hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
+        return "mps"
+    return "cpu"
 
 
 def _get_moondream():
-    """Get or initialize the Moondream client."""
-    global _model
+    """Get or initialize the Moondream model.
+
+    Prefers loading the model directly via transformers for local inference.
+    Falls back to the cloud SDK if MOONDREAM_API_KEY is set.
+    """
+    global _model, _model_mode
     if _model is not None:
         return _model
 
-    try:
-        import moondream as md
+    api_key = current_app.config.get("MOONDREAM_API_KEY", "")
 
-        endpoint = current_app.config.get("MOONDREAM_ENDPOINT", "")
-        api_key = current_app.config.get("MOONDREAM_API_KEY", "")
+    # ── Cloud mode (moondream SDK) ──────────────────────────────────────
+    if api_key:
+        try:
+            import moondream as md
 
-        if api_key:
-            # Cloud mode
             _model = md.vl(api_key=api_key)
+            _model_mode = "cloud"
             logger.info("Moondream initialized (cloud mode)")
-        elif endpoint:
-            # Local mode (Moondream Station)
-            _model = md.vl(endpoint=endpoint)
-            logger.info("Moondream initialized (local: %s)", endpoint)
-        else:
-            logger.warning("No Moondream endpoint or API key configured")
+            return _model
+        except Exception as e:
+            logger.warning("Moondream cloud init failed: %s", e)
             return None
 
+    # ── Local mode (transformers) ───────────────────────────────────────
+    try:
+        from transformers import AutoModelForCausalLM
+
+        model_id = current_app.config.get(
+            "MOONDREAM_MODEL", "vikhyatk/moondream2"
+        )
+        revision = current_app.config.get("MOONDREAM_REVISION", "2025-06-21")
+        device = _get_device()
+
+        logger.info(
+            "Loading Moondream locally: %s (rev %s) on %s",
+            model_id, revision, device,
+        )
+        _model = AutoModelForCausalLM.from_pretrained(
+            model_id,
+            revision=revision,
+            trust_remote_code=True,
+            device_map={"": device},
+        )
+        _model_mode = "local"
+        logger.info("Moondream loaded successfully (local, %s)", device)
         return _model
     except Exception as e:
         logger.warning("Moondream unavailable: %s", e)
@@ -70,22 +107,35 @@ def caption_image(image_bytes: bytes, ext: str = "png") -> dict:
         if img.mode != "RGB":
             img = img.convert("RGB")
 
-        # Encode once, use for multiple queries
-        encoded = model.encode_image(img)
+        if _model_mode == "cloud":
+            # Cloud SDK: encode then caption/query
+            encoded = model.encode_image(img)
+            caption_result = model.caption(encoded, length="long")
+            caption = caption_result.get("caption", "")
 
-        # Get descriptive caption
-        caption_result = model.caption(encoded, length="long")
-        caption = caption_result.get("caption", "")
+            context_result = model.query(
+                encoded,
+                "What section of a report or blog post would this image "
+                "belong to? What is the main subject? Reply in one short "
+                "sentence.",
+            )
+            context = context_result.get("answer", "")
+        else:
+            # Local model: pass PIL image directly
+            caption_result = model.caption(img, length="long")
+            caption = caption_result.get("caption", "")
+
+            context_result = model.query(
+                img,
+                "What section of a report or blog post would this image "
+                "belong to? What is the main subject? Reply in one short "
+                "sentence.",
+            )
+            context = context_result.get("answer", "")
+
         result["caption"] = caption
         result["alt_text"] = caption[:200] if caption else "Image from document"
-
-        # Get contextual placement hint
-        context_result = model.query(
-            encoded,
-            "What section of a report or blog post would this image belong to? "
-            "What is the main subject? Reply in one short sentence.",
-        )
-        result["context"] = context_result.get("answer", "")
+        result["context"] = context
 
     except Exception as e:
         logger.warning("Moondream captioning failed: %s", e)
