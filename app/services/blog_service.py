@@ -340,9 +340,9 @@ def _ensure_unique_slug(sb, slug: str, exclude_id: str = None) -> str:
         query = sb.table("posts").select("id").eq("slug", slug)
         if exclude_id:
             query = query.neq("id", exclude_id)
-        result = query.maybe_single().execute()
+        result = query.execute()
 
-        if not result.data:
+        if not result or not result.data:
             return slug
 
         slug = f"{original_slug}-{counter}"

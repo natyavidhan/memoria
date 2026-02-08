@@ -18,7 +18,7 @@ BLOG_TAGS = {
 
 # Attributes allowed per tag
 BLOG_ATTRIBUTES = {
-    "a": {"href", "title", "rel", "target"},
+    "a": {"href", "title", "target"},
     "img": {"src", "alt", "title", "width", "height", "loading"},
     "code": {"class"},  # for syntax-highlighted code blocks
     "pre": {"class"},
