@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Login · {{ config.SITE_NAME }}{% endblock %}
+{% block title %}Sign In · {{ config.SITE_NAME }}{% endblock %}
 {% block body_class %}auth-page{% endblock %}
 
 {% block nav %}{% endblock %}
@@ -8,26 +8,25 @@
 <div class="auth-container">
     <div class="auth-card">
         <div class="auth-header">
-            <span class="brand-icon large">◈</span>
+            <div class="brand-mark" aria-hidden="true">M</div>
             <h1>Memoria</h1>
             <p>Sign in to your admin account</p>
         </div>
 
-        <form method="POST" action="{{ url_for('auth.login') }}" class="auth-form">
+        <form method="POST" action="{{ url_for('auth.login') }}" class="auth-form" novalidate>
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
             <div class="form-group">
                 <label for="email">Email</label>
                 <input type="email" id="email" name="email" required
                        autocomplete="email" autofocus
-                       placeholder="admin@example.com">
+                       placeholder="you@example.com">
             </div>
 
             <div class="form-group">
                 <label for="password">Password</label>
                 <input type="password" id="password" name="password" required
-                       autocomplete="current-password"
-                       placeholder="••••••••">
+                       autocomplete="current-password">
             </div>
 
             <button type="submit" class="btn btn-primary btn-full">Sign In</button>

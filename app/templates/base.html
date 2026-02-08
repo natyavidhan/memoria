@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     {% block meta %}
-    <title>{% block title %}{{ site_name|default("Memoria") }}{% endblock %}</title>
-    <meta name="description" content="{% block description %}AI-powered blog engine{% endblock %}">
+    <title>{% block title %}{{ config.SITE_NAME|default("Memoria") }}{% endblock %}</title>
+    <meta name="description" content="{% block description %}AI-powered academic blog engine{% endblock %}">
     {% endblock %}
     <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
@@ -13,17 +13,21 @@
 </head>
 <body class="{% block body_class %}{% endblock %}">
     {% block nav %}
-    <nav class="navbar">
+    <nav class="navbar" role="navigation" aria-label="Main navigation">
         <div class="container nav-container">
-            <a href="{{ url_for('blog.index') }}" class="nav-brand">
-                <span class="brand-icon">◈</span> {{ config.SITE_NAME }}
+            <a href="{{ url_for('blog.index') }}" class="nav-brand" aria-label="{{ config.SITE_NAME }} home">
+                <span class="brand-mark" aria-hidden="true">M</span>
+                {{ config.SITE_NAME }}
             </a>
             <div class="nav-links">
                 <a href="{{ url_for('blog.index') }}">Blog</a>
-                <a href="{{ url_for('blog.rss') }}" title="RSS Feed">RSS</a>
+                <a href="{{ url_for('blog.rss') }}" class="rss-link" aria-label="RSS Feed">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>
+                    RSS
+                </a>
                 {% if session.get('user_id') %}
                 <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
-                <a href="{{ url_for('auth.logout') }}">Logout</a>
+                <a href="{{ url_for('auth.logout') }}">Sign out</a>
                 {% endif %}
             </div>
         </div>
@@ -32,7 +36,7 @@
 
     {% with messages = get_flashed_messages(with_categories=true) %}
     {% if messages %}
-    <div class="container">
+    <div class="container flash-container" role="alert">
         {% for category, message in messages %}
         <div class="flash flash-{{ category }}">{{ message }}</div>
         {% endfor %}
@@ -40,13 +44,13 @@
     {% endif %}
     {% endwith %}
 
-    <main class="{% block main_class %}container{% endblock %}">
+    <main class="{% block main_class %}container{% endblock %}" id="main-content">
         {% block content %}{% endblock %}
     </main>
 
-    <footer class="footer">
+    <footer class="site-footer">
         <div class="container">
-            <p>&copy; {{ config.SITE_NAME }} · Powered by Memoria</p>
+            <p>&copy; {{ config.SITE_NAME }} · Built with <a href="https://github.com/your-repo/memoria">Memoria</a></p>
         </div>
     </footer>
 

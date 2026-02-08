@@ -1,10 +1,12 @@
 {% extends "base.html" %}
-{% block title %}Server Error · {{ site_name }}{% endblock %}
+{% block title %}Server Error · {{ config.SITE_NAME }}{% endblock %}
+{% block description %}An internal error occurred. Please try again later.{% endblock %}
 
 {% block content %}
 <div class="error-page">
-    <h1>500</h1>
-    <p>Something went wrong on our end. Please try again later.</p>
-    <a href="{{ url_for('blog.index') }}" class="btn btn-primary">Go Home</a>
+    <div class="error-code" aria-hidden="true">500</div>
+    <h2>Something went wrong</h2>
+    <p>We encountered an internal error. Please try again later.</p>
+    <a href="{{ url_for('blog.index') }}" class="btn btn-primary">Back to Blog</a>
 </div>
 {% endblock %}

@@ -27,22 +27,22 @@ function initEditor() {
             uniqueId: `memoria-post-${window.MEMORIA_POST.id}`,
             delay: 5000,
         },
-        placeholder: "Start writing your post...",
+        placeholder: 'Start writing your post...',
         toolbar: [
-            "bold", "italic", "heading", "|",
-            "quote", "unordered-list", "ordered-list", "|",
-            "link", "image", "horizontal-rule", "|",
-            "code", "table", "|",
-            "preview", "side-by-side", "fullscreen", "|",
+            'bold', 'italic', 'heading', '|',
+            'quote', 'unordered-list', 'ordered-list', '|',
+            'link', 'image', 'horizontal-rule', '|',
+            'code', 'table', '|',
+            'preview', 'side-by-side', 'fullscreen', '|',
             {
-                name: "ai-reformat",
+                name: 'ai-reformat',
                 action: reformatWithAI,
-                className: "fa fa-magic",
-                title: "Reformat with AI",
+                className: 'fa fa-magic',
+                title: 'Reformat with AI',
             },
         ],
         sideBySideFullscreen: false,
-        status: ["lines", "words", "cursor"],
+        status: ['lines', 'words', 'cursor'],
     });
 
     // Track changes
@@ -169,7 +169,7 @@ async function savePost(silent = false) {
         if (resp.ok) {
             isDirty = false;
             updateSaveStatus('Saved');
-            if (!silent) showToast('Post saved!');
+            if (!silent) showToast('Post saved', 'success');
         } else {
             const err = await resp.json();
             updateSaveStatus('Save failed');
@@ -200,7 +200,7 @@ async function publishPost() {
             window.MEMORIA_POST.status = newStatus;
             const btn = document.getElementById('publish-btn');
             btn.textContent = newStatus === 'published' ? 'Unpublish' : 'Publish';
-            showToast(newStatus === 'published' ? 'Post published!' : 'Post unpublished');
+            showToast(newStatus === 'published' ? 'Post published' : 'Post unpublished', 'success');
         } else {
             showToast('Failed to update status', 'error');
         }
@@ -211,14 +211,14 @@ async function publishPost() {
 
 
 async function reformatWithAI() {
-    if (!confirm('Reformat this post with AI? Original text will be preserved, only markdown structure will be improved.')) {
+    if (!confirm('Rewrite this post with AI? The content will be improved while preserving all factual information.')) {
         return;
     }
 
     // Save current content first
     await savePost(true);
 
-    updateSaveStatus('Reformatting with AI...');
+    updateSaveStatus('Reformatting...');
 
     try {
         const resp = await fetch(`/api/posts/${window.MEMORIA_POST.id}/reformat`, {
@@ -248,7 +248,7 @@ async function reformatWithAI() {
 
             isDirty = false;
             updateSaveStatus('Saved');
-            showToast('Post reformatted with AI!');
+            showToast('Post reformatted with AI', 'success');
         } else {
             const err = await resp.json();
             showToast(err.error || 'Reformat failed', 'error');
@@ -283,9 +283,11 @@ function addImageToGallery(img) {
 
     const thumb = document.createElement('div');
     thumb.className = 'image-thumb';
+    thumb.setAttribute('role', 'listitem');
+    thumb.setAttribute('title', 'Click to insert');
     thumb.onclick = () => insertImage(img.alt_text || 'image', img.public_url);
     thumb.innerHTML = `
-        <img src="${img.public_url}" alt="${img.alt_text || ''}" loading="lazy">
+        <img src="${img.public_url}" alt="${img.alt_text || 'Post image'}" loading="lazy" width="140" height="80">
         <span class="image-caption">${(img.caption || '').substring(0, 40)}</span>
     `;
     gallery.appendChild(thumb);
@@ -296,21 +298,22 @@ function updateSaveStatus(text) {
     const el = document.getElementById('save-status');
     if (!el) return;
     el.textContent = text;
-    el.className = 'save-status' + (text === 'Saved' ? ' saved' : text.includes('Saving') ? ' saving' : '');
+    el.className = 'save-status' +
+        (text === 'Saved' ? ' saved' : '') +
+        (text.includes('Saving') || text.includes('Reformatting') ? ' saving' : '');
 }
 
 
 function showToast(message, type = 'info') {
-    // Simple toast notification
     const toast = document.createElement('div');
-    toast.className = `flash flash-${type}`;
-    toast.style.cssText = 'position:fixed;bottom:1rem;right:1rem;z-index:9999;min-width:250px;animation:fadeIn .3s ease';
+    toast.className = `toast toast-${type}`;
+    toast.setAttribute('role', 'status');
     toast.textContent = message;
     document.body.appendChild(toast);
 
     setTimeout(() => {
         toast.style.opacity = '0';
-        toast.style.transition = 'opacity 0.3s ease';
-        setTimeout(() => toast.remove(), 300);
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 250);
     }, 3000);
 }

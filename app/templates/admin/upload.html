@@ -9,7 +9,10 @@
 {% block content %}
 <div class="admin-header">
     <h1>Upload Document</h1>
-    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-ghost">&larr; Dashboard</a>
+    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-ghost">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+        Dashboard
+    </a>
 </div>
 
 <div class="upload-area">
@@ -17,9 +20,11 @@
           id="upload-form" class="upload-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-        <div class="dropzone" id="dropzone">
+        <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Click or drop a PDF file here to upload">
             <div class="dropzone-content">
-                <span class="dropzone-icon">📄</span>
+                <div class="dropzone-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 12 15 15"/></svg>
+                </div>
                 <h3>Drop your PDF here</h3>
                 <p>or click to browse</p>
                 <p class="dropzone-hint">Maximum file size: {{ config.MAX_CONTENT_LENGTH // (1024*1024) }}MB</p>
@@ -28,23 +33,27 @@
         </div>
 
         <div id="file-preview" class="file-preview" style="display: none;">
-            <span class="file-icon">📄</span>
+            <div class="file-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            </div>
             <span id="file-name" class="file-name"></span>
-            <button type="button" id="clear-file" class="btn btn-small btn-ghost">✕</button>
+            <button type="button" id="clear-file" class="btn btn-small btn-ghost" aria-label="Remove file">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
         </div>
 
-        <div class="upload-info">
-            <h4>What happens next:</h4>
+        <div class="upload-steps">
+            <h4>What happens next</h4>
             <ol>
                 <li>Text and images are extracted from the PDF</li>
                 <li>Images are captioned by AI for contextual placement</li>
-                <li>The document is structured into a Markdown blog post (original text preserved)</li>
+                <li>Content is rewritten into a clean blog post</li>
                 <li>A draft post is created for you to review and edit</li>
             </ol>
         </div>
 
         <button type="submit" class="btn btn-primary btn-full" id="submit-btn" disabled>
-            Upload & Process
+            Upload &amp; Process
         </button>
     </form>
 </div>
@@ -60,6 +69,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const submitBtn = document.getElementById('submit-btn');
 
     dropzone.addEventListener('click', () => fileInput.click());
+    dropzone.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            fileInput.click();
+        }
+    });
 
     dropzone.addEventListener('dragover', (e) => {
         e.preventDefault();

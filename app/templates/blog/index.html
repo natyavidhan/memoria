@@ -1,39 +1,41 @@
 {% extends "base.html" %}
-{% block title %}{% if current_tag %}{{ current_tag }} · {% endif %}{% if search %}Search: {{ search }} · {% endif %}{{ site_name }}{% endblock %}
-{% block description %}Latest posts from {{ site_name }}{% endblock %}
+{% block title %}{% if current_tag %}{{ current_tag }} · {% endif %}{% if search %}Search: {{ search }} · {% endif %}{{ config.SITE_NAME }}{% endblock %}
+{% block description %}Latest posts from {{ config.SITE_NAME }}{% endblock %}
 
 {% block content %}
-<div class="blog-header">
+<header class="blog-header">
     <h1>
         {% if current_tag %}
-            Posts tagged <span class="highlight">"{{ current_tag }}"</span>
+            Posts tagged <span class="highlight">{{ current_tag }}</span>
             <a href="{{ url_for('blog.index') }}" class="btn btn-small btn-ghost">Clear</a>
         {% elif search %}
-            Search results for <span class="highlight">"{{ search }}"</span>
+            Results for <span class="highlight">{{ search }}</span>
             <a href="{{ url_for('blog.index') }}" class="btn btn-small btn-ghost">Clear</a>
         {% else %}
             Latest Posts
         {% endif %}
     </h1>
     <p class="blog-subtitle">{{ total }} post{{ 's' if total != 1 }} found</p>
-</div>
+</header>
 
-<!-- Search bar -->
-<form class="blog-search" method="GET" action="{{ url_for('blog.index') }}">
-    <input type="text" name="q" value="{{ search or '' }}" placeholder="Search posts..." class="input-search">
+<!-- Search -->
+<form class="blog-search" method="GET" action="{{ url_for('blog.index') }}" role="search">
+    <label for="search-input" class="sr-only">Search posts</label>
+    <input type="text" id="search-input" name="q" value="{{ search or '' }}" placeholder="Search posts..." class="input-search">
     <button type="submit" class="btn btn-small">Search</button>
 </form>
 
-<!-- Tags cloud -->
+<!-- Tags -->
 {% if all_tags %}
-<div class="tags-cloud">
+<nav class="tags-cloud" aria-label="Post tags">
     {% for tag in all_tags[:15] %}
     <a href="{{ url_for('blog.tag_page', tag=tag.name) }}"
-       class="tag-pill {% if current_tag == tag.name %}active{% endif %}">
+       class="tag-pill {% if current_tag == tag.name %}active{% endif %}"
+       {% if current_tag == tag.name %}aria-current="true"{% endif %}>
         {{ tag.name }} <span class="tag-count">{{ tag.count }}</span>
     </a>
     {% endfor %}
-</div>
+</nav>
 {% endif %}
 
 <!-- Post Grid -->
@@ -42,8 +44,8 @@
     <article class="post-card">
         {% if post.og_image_url %}
         <div class="post-card-image">
-            <a href="{{ url_for('blog.post_detail', slug=post.slug) }}">
-                <img src="{{ post.og_image_url }}" alt="{{ post.title }}" loading="lazy">
+            <a href="{{ url_for('blog.post_detail', slug=post.slug) }}" tabindex="-1" aria-hidden="true">
+                <img src="{{ post.og_image_url }}" alt="" loading="lazy" width="680" height="383">
             </a>
         </div>
         {% endif %}
@@ -56,7 +58,9 @@
             <h2 class="post-card-title">
                 <a href="{{ url_for('blog.post_detail', slug=post.slug) }}">{{ post.title }}</a>
             </h2>
-            <p class="post-card-excerpt">{{ post.excerpt or '' }}</p>
+            {% if post.excerpt %}
+            <p class="post-card-excerpt">{{ post.excerpt }}</p>
+            {% endif %}
             <div class="post-card-meta">
                 <time datetime="{{ post.published_at or post.created_at }}">
                     {{ (post.published_at or post.created_at)[:10] }}
@@ -74,15 +78,15 @@
 
 <!-- Pagination -->
 {% if total_pages > 1 %}
-<nav class="pagination">
+<nav class="pagination" aria-label="Pagination">
     {% if page > 1 %}
     <a href="?page={{ page - 1 }}{% if current_tag %}&tag={{ current_tag }}{% endif %}{% if search %}&q={{ search }}{% endif %}"
-       class="btn btn-small">&laquo; Newer</a>
+       class="btn btn-small" rel="prev" aria-label="Previous page">Newer</a>
     {% endif %}
     <span class="page-info">Page {{ page }} of {{ total_pages }}</span>
     {% if page < total_pages %}
     <a href="?page={{ page + 1 }}{% if current_tag %}&tag={{ current_tag }}{% endif %}{% if search %}&q={{ search }}{% endif %}"
-       class="btn btn-small">Older &raquo;</a>
+       class="btn btn-small" rel="next" aria-label="Next page">Older</a>
     {% endif %}
 </nav>
 {% endif %}

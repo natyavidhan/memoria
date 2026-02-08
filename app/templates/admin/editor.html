@@ -11,9 +11,12 @@
 <div class="editor-layout">
     <!-- Top Bar -->
     <div class="editor-topbar">
-        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-ghost btn-small">&larr; Dashboard</a>
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-ghost btn-small" aria-label="Back to dashboard">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+            Dashboard
+        </a>
         <div class="editor-topbar-actions">
-            <span id="save-status" class="save-status">Unsaved</span>
+            <span id="save-status" class="save-status" aria-live="polite">Unsaved</span>
             <button id="save-btn" class="btn btn-primary btn-small" onclick="savePost()">Save</button>
             <button id="publish-btn" class="btn btn-success btn-small" onclick="publishPost()">
                 {{ 'Unpublish' if post.status == 'published' else 'Publish' }}
@@ -24,16 +27,16 @@
     <div class="editor-body">
         <!-- Main Editor Column -->
         <div class="editor-main">
-            <!-- Title -->
+            <label for="post-title" class="sr-only">Post title</label>
             <input type="text" id="post-title" class="editor-title-input"
                    value="{{ post.title }}" placeholder="Post title...">
 
-            <!-- Markdown Editor -->
+            <label for="editor" class="sr-only">Post content (Markdown)</label>
             <textarea id="editor">{{ post.markdown_content }}</textarea>
         </div>
 
         <!-- Sidebar -->
-        <aside class="editor-sidebar">
+        <aside class="editor-sidebar" aria-label="Post settings">
             <!-- Metadata Panel -->
             <div class="sidebar-panel">
                 <h3>Post Settings</h3>
@@ -57,7 +60,7 @@
                     <label for="post-meta">Meta Description</label>
                     <textarea id="post-meta" rows="2" maxlength="160"
                               placeholder="SEO description (max 160 chars)">{{ post.meta_description or '' }}</textarea>
-                    <span class="char-count" id="meta-count">0/160</span>
+                    <span class="char-count" id="meta-count" aria-live="polite">0/160</span>
                 </div>
 
                 <div class="form-group">
@@ -69,10 +72,10 @@
             <!-- Image Gallery -->
             <div class="sidebar-panel">
                 <h3>Images</h3>
-                <div id="image-gallery" class="image-gallery">
+                <div id="image-gallery" class="image-gallery" role="list">
                     {% for img in images %}
-                    <div class="image-thumb" onclick="insertImage('{{ img.alt_text }}', '{{ img.public_url }}')">
-                        <img src="{{ img.public_url }}" alt="{{ img.alt_text }}" loading="lazy">
+                    <div class="image-thumb" role="listitem" onclick="insertImage('{{ img.alt_text }}', '{{ img.public_url }}')" title="Click to insert">
+                        <img src="{{ img.public_url }}" alt="{{ img.alt_text or 'Post image' }}" loading="lazy" width="140" height="80">
                         <span class="image-caption">{{ img.caption[:40] }}{% if img.caption|length > 40 %}...{% endif %}</span>
                     </div>
                     {% else %}
@@ -80,13 +83,13 @@
                     {% endfor %}
                 </div>
 
-                <!-- Upload Image -->
                 <div class="image-upload-area">
-                    <input type="file" id="image-upload" accept="image/*" hidden>
+                    <input type="file" id="image-upload" accept="image/*" hidden aria-label="Upload image">
                     <button class="btn btn-small btn-full" onclick="document.getElementById('image-upload').click()">
-                        📷 Upload Image
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                        Upload Image
                     </button>
-                    <div id="upload-progress" class="upload-progress" style="display:none;">
+                    <div id="upload-progress" class="upload-progress" style="display:none;" aria-live="polite">
                         Uploading...
                     </div>
                 </div>
@@ -100,7 +103,6 @@
 <script src="https://cdn.jsdelivr.net/npm/easymde/dist/easymde.min.js"></script>
 <script src="{{ url_for('static', filename='js/editor.js') }}"></script>
 <script>
-    // Initialize the editor with post data
     window.MEMORIA_POST = {
         id: "{{ post.id }}",
         status: "{{ post.status }}",

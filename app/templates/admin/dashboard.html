@@ -10,21 +10,29 @@
 <div class="admin-header">
     <h1>Dashboard</h1>
     <div class="admin-actions">
-        <a href="{{ url_for('admin.new_post') }}" class="btn btn-primary">+ New Post</a>
-        <a href="{{ url_for('admin.upload_page') }}" class="btn btn-secondary">📄 Upload PDF</a>
+        <a href="{{ url_for('admin.new_post') }}" class="btn btn-primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+            New Post
+        </a>
+        <a href="{{ url_for('admin.upload_page') }}" class="btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            Upload PDF
+        </a>
     </div>
 </div>
 
 <!-- Filters -->
 <div class="admin-filters">
-    <form method="GET" class="filter-form">
-        <input type="text" name="q" value="{{ search }}" placeholder="Search posts..." class="input-search">
-        <select name="status" onchange="this.form.submit()">
+    <form method="GET" class="filter-form" role="search">
+        <label for="admin-search" class="sr-only">Search posts</label>
+        <input type="text" id="admin-search" name="q" value="{{ search }}" placeholder="Search posts..." class="input-search">
+        <label for="status-filter" class="sr-only">Filter by status</label>
+        <select id="status-filter" name="status" onchange="this.form.submit()">
             <option value="">All Status</option>
             <option value="draft" {% if status_filter == 'draft' %}selected{% endif %}>Drafts</option>
             <option value="published" {% if status_filter == 'published' %}selected{% endif %}>Published</option>
         </select>
-        <button type="submit" class="btn btn-small">Search</button>
+        <button type="submit" class="btn btn-small">Filter</button>
     </form>
 </div>
 
@@ -33,11 +41,11 @@
     <table class="posts-table">
         <thead>
             <tr>
-                <th>Title</th>
-                <th>Status</th>
-                <th>Tags</th>
-                <th>Created</th>
-                <th>Actions</th>
+                <th scope="col">Title</th>
+                <th scope="col">Status</th>
+                <th scope="col">Tags</th>
+                <th scope="col">Created</th>
+                <th scope="col">Actions</th>
             </tr>
         </thead>
         <tbody>
@@ -54,20 +62,20 @@
                 </td>
                 <td class="tags-cell">
                     {% for tag in post.tags[:3] %}
-                    <span class="tag-pill">{{ tag }}</span>
+                    <span class="tag-pill small">{{ tag }}</span>
                     {% endfor %}
                     {% if post.tags|length > 3 %}
-                    <span class="tag-pill tag-more">+{{ post.tags|length - 3 }}</span>
+                    <span class="tag-pill small tag-more">+{{ post.tags|length - 3 }}</span>
                     {% endif %}
                 </td>
                 <td class="date-cell">{{ post.created_at[:10] }}</td>
                 <td class="actions-cell">
                     <a href="{{ url_for('admin.editor', post_id=post.id) }}" class="btn btn-small">Edit</a>
                     {% if post.status == 'published' %}
-                    <a href="{{ url_for('blog.post_detail', slug=post.slug) }}" class="btn btn-small btn-ghost" target="_blank">View</a>
+                    <a href="{{ url_for('blog.post_detail', slug=post.slug) }}" class="btn btn-small btn-ghost" target="_blank" rel="noopener">View</a>
                     {% endif %}
                     <form method="POST" action="{{ url_for('admin.delete_post', post_id=post.id) }}"
-                          class="inline-form" onsubmit="return confirm('Delete this post?')">
+                          class="inline-form" onsubmit="return confirm('Delete this post permanently?')">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <button type="submit" class="btn btn-small btn-danger">Delete</button>
                     </form>
@@ -87,14 +95,14 @@
 
 <!-- Pagination -->
 {% if total > per_page %}
-<div class="pagination">
+<nav class="pagination" aria-label="Dashboard pagination">
     {% if page > 1 %}
-    <a href="?page={{ page - 1 }}&q={{ search }}&status={{ status_filter }}" class="btn btn-small">&laquo; Previous</a>
+    <a href="?page={{ page - 1 }}&q={{ search }}&status={{ status_filter }}" class="btn btn-small" aria-label="Previous page">Previous</a>
     {% endif %}
     <span class="page-info">Page {{ page }} · {{ total }} posts</span>
     {% if total > page * per_page %}
-    <a href="?page={{ page + 1 }}&q={{ search }}&status={{ status_filter }}" class="btn btn-small">Next &raquo;</a>
+    <a href="?page={{ page + 1 }}&q={{ search }}&status={{ status_filter }}" class="btn btn-small" aria-label="Next page">Next</a>
     {% endif %}
-</div>
+</nav>
 {% endif %}
 {% endblock %}
