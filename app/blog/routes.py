@@ -130,6 +130,21 @@ def rss():
     return Response(rss_xml, mimetype="application/rss+xml")
 
 
+@blog_bp.route("/robots.txt")
+def robots():
+    """Robots.txt for search engine crawlers."""
+    site_url = current_app.config.get("SITE_URL", "http://localhost:8000")
+    robots_txt = f"""User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /auth/
+Disallow: /api/
+
+Sitemap: {site_url}/sitemap.xml
+"""
+    return Response(robots_txt, mimetype="text/plain")
+
+
 # ─── Error Handlers ──────────────────────────────────────
 
 

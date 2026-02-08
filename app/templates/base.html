@@ -6,9 +6,37 @@
     {% block meta %}
     <title>{% block title %}{{ config.SITE_NAME|default("Memoria") }}{% endblock %}</title>
     <meta name="description" content="{% block description %}AI-powered academic blog engine{% endblock %}">
+    <meta name="author" content="{{ config.SITE_NAME }}">
+    <meta property="og:site_name" content="{{ config.SITE_NAME }}">
+    <meta property="og:type" content="website">
     {% endblock %}
     <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <!-- Organization Schema for AI entity recognition -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": "{{ config.SITE_NAME }}",
+        "url": "{{ config.SITE_URL }}",
+        "logo": "{{ config.SITE_URL }}/static/img/favicon.svg",
+        "description": "AI-powered academic blog engine focusing on clear, structured, and authoritative content",
+        "sameAs": []
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "{{ config.SITE_NAME }}",
+        "url": "{{ config.SITE_URL }}",
+        "potentialAction": {
+            "@type": "SearchAction",
+            "target": "{{ config.SITE_URL }}/?q={search_term_string}",
+            "query-input": "required name=search_term_string"
+        }
+    }
+    </script>
     {% block head_extra %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}">

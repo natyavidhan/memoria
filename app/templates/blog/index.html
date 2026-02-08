@@ -1,6 +1,23 @@
 {% extends "base.html" %}
 {% block title %}{% if current_tag %}{{ current_tag }} · {% endif %}{% if search %}Search: {{ search }} · {% endif %}{{ config.SITE_NAME }}{% endblock %}
-{% block description %}Latest posts from {{ config.SITE_NAME }}{% endblock %}
+{% block description %}Latest posts from {{ config.SITE_NAME }} - Clear, structured, and authoritative content on various topics{% endblock %}
+
+{% block head_extra %}
+<!-- CollectionPage schema for blog listing -->
+<script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    "name": "{% if current_tag %}{{ current_tag }} Posts{% elif search %}Search Results{% else %}Latest Posts{% endif %}",
+    "description": "Browse {{ total }} post{{ 's' if total != 1 }} from {{ config.SITE_NAME }}",
+    "url": "{{ config.SITE_URL }}{{ request.path }}",
+    "mainEntity": {
+        "@type": "ItemList",
+        "numberOfItems": {{ total }}
+    }
+}
+</script>
+{% endblock %}
 
 {% block content %}
 <header class="blog-header">

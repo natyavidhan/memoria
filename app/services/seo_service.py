@@ -28,6 +28,7 @@ def generate_post_seo(post: dict) -> dict:
         "title": f"{post['title']} | {site_name}",
         "meta_description": post.get("meta_description", post.get("excerpt", ""))[:160],
         "canonical_url": post_url,
+        "keywords": ", ".join(post.get("tags", [])),
         "og": {
             "og:title": post["title"],
             "og:description": post.get("meta_description", post.get("excerpt", ""))[:200],
@@ -35,20 +36,31 @@ def generate_post_seo(post: dict) -> dict:
             "og:type": "article",
             "og:image": post.get("og_image_url", ""),
             "og:site_name": site_name,
+            "article:published_time": post.get("published_at", post.get("created_at", "")),
+            "article:modified_time": post.get("updated_at", post.get("created_at", "")),
+            "article:author": site_name,
+            "article:section": post.get("tags", [])[0] if post.get("tags") else "General",
         },
         "twitter": {
             "twitter:card": "summary_large_image" if post.get("og_image_url") else "summary",
             "twitter:title": post["title"],
             "twitter:description": post.get("meta_description", post.get("excerpt", ""))[:200],
             "twitter:image": post.get("og_image_url", ""),
+            "twitter:site": f"@{site_name}",
         },
         "json_ld": _generate_json_ld(post, post_url, site_name),
     }
 
 
 def _generate_json_ld(post: dict, post_url: str, site_name: str) -> dict:
-    """Generate JSON-LD structured data for a BlogPosting."""
-    return {
+    """
+    Generate enhanced JSON-LD structured data for AI search engines.
+    Includes BlogPosting with strong entity signals for better AI comprehension.
+    """
+    site_url = current_app.config["SITE_URL"]
+    
+    # Base BlogPosting schema
+    json_ld = {
         "@context": "https://schema.org",
         "@type": "BlogPosting",
         "headline": post["title"],
@@ -56,21 +68,42 @@ def _generate_json_ld(post: dict, post_url: str, site_name: str) -> dict:
         "url": post_url,
         "datePublished": post.get("published_at", post.get("created_at", "")),
         "dateModified": post.get("updated_at", post.get("created_at", "")),
-        "image": post.get("og_image_url", ""),
+        "image": {
+            "@type": "ImageObject",
+            "url": post.get("og_image_url", ""),
+            "width": 1200,
+            "height": 630
+        } if post.get("og_image_url") else None,
         "author": {
             "@type": "Organization",
             "name": site_name,
+            "url": site_url,
         },
         "publisher": {
             "@type": "Organization",
             "name": site_name,
+            "url": site_url,
+            "logo": {
+                "@type": "ImageObject",
+                "url": f"{site_url}/static/img/favicon.svg",
+                "width": 60,
+                "height": 60
+            }
         },
         "keywords": ", ".join(post.get("tags", [])),
         "mainEntityOfPage": {
             "@type": "WebPage",
             "@id": post_url,
         },
+        "articleSection": post.get("tags", [])[0] if post.get("tags") else "General",
+        "wordCount": len(post.get("markdown_content", "").split()) if post.get("markdown_content") else None,
+        "inLanguage": "en-US",
     }
+    
+    # Remove None values for cleaner output
+    json_ld = {k: v for k, v in json_ld.items() if v is not None}
+    
+    return json_ld
 
 
 def generate_sitemap_xml() -> str:

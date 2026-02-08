@@ -27,3 +27,5 @@ moondream-models/
 
 # Agents
 .agents/
+
+rules.json
