@@ -1,3 +1,4 @@
+![](assets/banner.png)
 # Memoria
 
 An AI-powered blog engine that turns PDFs and documents into publish-ready blog posts. Built with Flask, Supabase, Groq, and Moondream.
@@ -17,12 +18,14 @@ Upload a PDF, and Memoria will extract the text and structure, pull out embedded
   - [3. Set environment variables](#3-set-environment-variables)
   - [4. Run](#4-run)
 - [Docker Deployment](#docker-deployment)
+- [Site Settings & Customization](#site-settings--customization)
 - [Configuration Reference](#configuration-reference)
 - [API Reference](#api-reference)
   - [Public Endpoints](#public-endpoints)
   - [Admin Endpoints](#admin-endpoints)
 - [PDF Processing Pipeline](#pdf-processing-pipeline)
 - [AI Integration Details](#ai-integration-details)
+- [Frontend & Responsive Design](#frontend--responsive-design)
 - [SEO](#seo)
 - [Security](#security)
 - [License](#license)
@@ -49,8 +52,8 @@ Browser
   |
   v
 Flask Application (WSGI)
-  ├── Blog (SSR)         — public-facing pages, sitemap, RSS
-  ├── Admin Panel        — dashboard, PDF upload, Markdown editor
+  ├── Blog (SSR)         — public-facing pages, sitemap, RSS, robots.txt
+  ├── Admin Panel        — dashboard, PDF upload, Markdown editor, site settings
   ├── Auth               — session-based login via Supabase Auth
   └── REST API           — JSON endpoints for everything
         |
@@ -60,7 +63,8 @@ Flask Application (WSGI)
   ├── pdf_processor      — PyMuPDF + pdfplumber text/image extraction
   ├── ai_writer          — Groq LLM formatting and metadata generation
   ├── image_service      — Moondream captioning + Supabase Storage uploads
-  └── seo_service        — meta tags, JSON-LD, sitemap, RSS feed
+  ├── seo_service        — meta tags, JSON-LD, sitemap, RSS feed
+  └── settings_service   — database-backed site configuration & theming
         |
         v
 External Services
@@ -97,11 +101,17 @@ pip install -r requirements.txt
 
 ### 2. Configure Supabase
 
-**Create the database tables.** Go to your Supabase project's SQL Editor and run the contents of `migrations/001_initial_schema.sql`. This creates:
+**Create the database tables.** Go to your Supabase project's SQL Editor and run these migrations in order:
 
-- `posts` table with full-text search, tag arrays, and slug indexing
-- `images` table linked to posts with cascade delete
-- Row Level Security policies (public read for published content, service role for writes)
+1. **`migrations/001_initial_schema.sql`** — creates:
+   - `posts` table with full-text search, tag arrays, and slug indexing
+   - `images` table linked to posts with cascade delete
+   - Row Level Security policies (public read for published content, service role for writes)
+
+2. **`migrations/002_site_settings.sql`** — creates:
+   - `site_settings` table for editable site configuration (name, tagline, icon, theme colors, etc.)
+   - Default settings for branding, theme, SEO, and general options
+   - RLS policies (public read, service role write)
 
 **Create storage buckets.** In the Supabase dashboard under Storage:
 
@@ -150,9 +160,51 @@ The Moondream model (~3.7 GB) is downloaded automatically on first start and cac
 
 ---
 
+## Site Settings & Customization
+
+Memoria has a built-in admin settings panel at `/admin/settings` that lets you customize the site without touching code or environment variables. Settings are stored in Supabase and take effect immediately.
+
+### Branding
+
+| Setting | Description |
+|---|---|
+| **Site Name** | Blog title displayed in the navbar, page titles, and metadata. |
+| **Site Tagline** | Short description used in meta tags. |
+| **Site Icon** | Upload a custom image (PNG, SVG, ICO, etc.) used as the navbar icon and favicon. Falls back to a text letter if no image is set. |
+| **Brand Icon Text** | Fallback letter or emoji shown in the navbar when no icon image is uploaded. |
+| **Brand Icon Colors** | Background and foreground colors for the fallback text icon. |
+
+### Theme
+
+| Setting | Description |
+|---|---|
+| **Accent Color** | Primary accent color used for links, buttons, and highlights. |
+| **Accent Hover Color** | Accent color on hover/focus states. |
+| **Background Color** | Page background color. |
+| **Text Color** | Primary text color. |
+
+### General
+
+| Setting | Description |
+|---|---|
+| **Site URL** | Public URL used for sitemaps, canonical links, and RSS. |
+| **Footer Text / Link** | Customizable footer content. |
+| **Enable Search** | Toggle the search bar on the blog index. |
+| **Posts Per Page** | Number of posts shown per page. |
+
+### SEO
+
+| Setting | Description |
+|---|---|
+| **Site Description** | Default meta description for the blog homepage. |
+
+All settings can also be managed directly in the `site_settings` table in Supabase.
+
+---
+
 ## Configuration Reference
 
-All configuration is through environment variables, loaded from `.env`.
+All configuration is through environment variables, loaded from `.env`. These serve as defaults — most can be overridden from the admin settings panel.
 
 | Variable | Required | Default | Description |
 |---|---|---|---|
@@ -167,8 +219,8 @@ All configuration is through environment variables, loaded from `.env`.
 | `MOONDREAM_API_KEY` | No | — | If set, uses Moondream's cloud API instead of local model. |
 | `ADMIN_EMAIL` | Yes | `admin@memoria.local` | Login email for the admin account. |
 | `ADMIN_PASSWORD` | Yes | `admin123` | Login password. Change this. |
-| `SITE_NAME` | No | `Memoria` | Blog title, used in templates and RSS. |
-| `SITE_URL` | No | `http://localhost:8000` | Public URL, used for sitemaps and canonical links. |
+| `SITE_NAME` | No | `Memoria` | Blog title (initial default — can be changed in admin settings). |
+| `SITE_URL` | No | `http://localhost:8000` | Public URL (initial default — can be changed in admin settings). |
 | `ALLOWED_ORIGINS` | No | `*` | CORS allowed origins (comma-separated). |
 | `MAX_UPLOAD_SIZE_MB` | No | `16` | Maximum file upload size in megabytes. |
 
@@ -351,6 +403,18 @@ The entire pipeline is non-blocking. The admin UI polls for status, and the API 
 
 ---
 
+## Frontend & Responsive Design
+
+Memoria uses a clean editorial design inspired by academic journals and literary magazines.
+
+- **Typography:** Newsreader (display/headings), Source Sans 3 (body text), JetBrains Mono (code blocks). Fluid sizing with `clamp()` for smooth scaling.
+- **Color palette:** Warm amber and stone tones — configurable via admin settings.
+- **Responsive:** Four breakpoints (768px, 480px, 360px, and landscape) with mobile-first adjustments. Touch-friendly tap targets (44px minimum), horizontally scrollable tag clouds, and responsive images constrained to viewport width.
+- **Accessibility:** Semantic HTML, ARIA landmarks, proper heading hierarchy, focus-visible outlines, `prefers-reduced-motion` support, and sufficient color contrast ratios.
+- **Server-side rendered:** All pages are rendered on the server as plain HTML — no JavaScript framework required. This means instant page loads, full search engine crawlability, and compatibility with AI search engines.
+
+---
+
 ## SEO
 
 Every published post gets:
@@ -364,6 +428,14 @@ Every published post gets:
 Site-wide:
 - XML sitemap at `/sitemap.xml` with all published posts
 - RSS 2.0 feed at `/feed.xml` with the latest 20 posts
+- `robots.txt` with sitemap reference and admin/API exclusions
+- **Organization** schema (name, logo, URL) for entity recognition
+- **WebSite** schema with SearchAction for sitelinks search
+- **CollectionPage** schema on the blog index with item list
+- **BreadcrumbList** schema on post pages
+- `article:tag` meta tags for topic signals
+
+All SEO metadata uses the site name, URL, and icon configured in admin settings — no hardcoded values.
 
 ---
 
