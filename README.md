@@ -76,7 +76,8 @@ External Services
 - Python 3.12+
 - A [Supabase](https://supabase.com) project (free tier works)
 - A [Groq](https://console.groq.com) API key (free tier works)
-- Optional: [Moondream Station](https://moondream.ai) running locally, or a Moondream cloud API key
+- A CUDA-capable GPU is recommended for image captioning (CPU works but is slower)
+- Optional: A [Moondream](https://moondream.ai) cloud API key (if you prefer cloud over local inference)
 
 ---
 
@@ -92,7 +93,6 @@ python -m venv .venv
 source .venv/bin/activate
 
 pip install -r requirements.txt
-pip install moondream --no-deps  # optional, for local image captioning
 ```
 
 ### 2. Configure Supabase
@@ -134,19 +134,19 @@ The app starts at `http://localhost:8000`. Log in at `/auth/login` with the `ADM
 
 ## Docker Deployment
 
-**Without Moondream** (image captioning disabled, everything else works):
+**CPU only** (image captioning runs on CPU — slower but works everywhere):
 
 ```bash
 docker compose up -d
 ```
 
-**With local Moondream** (pulls and runs Moondream Station as a sidecar):
+**With GPU acceleration** (requires [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/)):
 
 ```bash
-docker compose --profile with-moondream up -d
+docker compose --profile gpu up -d
 ```
 
-The Moondream sidecar downloads the model on first start (~1.5 GB) and exposes it on port 2020. The app connects to it automatically.
+The Moondream model (~3.7 GB) is downloaded automatically on first start and cached in a Docker volume across restarts.
 
 ---
 
@@ -162,8 +162,9 @@ All configuration is through environment variables, loaded from `.env`.
 | `SUPABASE_KEY` | Yes | — | Supabase `service_role` key. Not the anon/public key. |
 | `GROQ_API_KEY` | Yes | — | API key from [console.groq.com](https://console.groq.com). |
 | `GROQ_MODEL` | No | `llama-3.3-70b-versatile` | Groq model identifier. |
-| `MOONDREAM_ENDPOINT` | No | `http://localhost:2020/v1` | Moondream vision API URL. |
-| `MOONDREAM_API_KEY` | No | — | Only needed if using Moondream's cloud API. |
+| `MOONDREAM_MODEL` | No | `vikhyatk/moondream2` | HuggingFace model ID for local image captioning. |
+| `MOONDREAM_REVISION` | No | `2025-06-21` | Model revision/commit to use. |
+| `MOONDREAM_API_KEY` | No | — | If set, uses Moondream's cloud API instead of local model. |
 | `ADMIN_EMAIL` | Yes | `admin@memoria.local` | Login email for the admin account. |
 | `ADMIN_PASSWORD` | Yes | `admin123` | Login password. Change this. |
 | `SITE_NAME` | No | `Memoria` | Blog title, used in templates and RSS. |
@@ -344,7 +345,7 @@ The entire pipeline is non-blocking. The admin UI polls for status, and the API 
 
 **Text formatting (Groq):** The system prompt strictly prohibits the LLM from changing the document's text. It may only add Markdown syntax (headings, bold, lists, code blocks, etc.) and insert image placeholders. After formatting, a fidelity check compares word overlap between the original and formatted text. If overlap drops below 85%, the original text is kept.
 
-**Image captioning (Moondream):** Each extracted image is sent to the Moondream vision model, which returns a descriptive caption and a placement hint (e.g., "diagram showing network topology"). Moondream is optional — if unavailable, images are included without AI-generated captions. It can run locally via Moondream Station or as a cloud API.
+**Image captioning (Moondream):** Each extracted image is sent to the Moondream vision model, which returns a descriptive caption and a placement hint (e.g., "diagram showing network topology"). The model is loaded directly via `transformers` and runs on GPU (CUDA/MPS) or CPU. Moondream is optional — if unavailable, images are included without AI-generated captions. A cloud API is also supported via the `MOONDREAM_API_KEY` setting.
 
 **Model configuration:** The Groq model defaults to `llama-3.3-70b-versatile` but can be changed via the `GROQ_MODEL` environment variable. Temperature is set to 0 for deterministic, minimal-deviation output.
 

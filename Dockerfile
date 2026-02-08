@@ -25,17 +25,23 @@ COPY --from=builder /install /usr/local
 WORKDIR /app
 COPY . .
 
+# Cache directory for HuggingFace models
+RUN mkdir -p /app/.cache
+ENV HF_HOME=/app/.cache
+ENV HF_HUB_DISABLE_SYMLINKS_WARNING=1
+
 # Non-root user
-RUN adduser --disabled-password --no-create-home appuser
+RUN adduser --disabled-password --no-create-home appuser \
+    && chown -R appuser:appuser /app/.cache
 USER appuser
 
 EXPOSE 8000
 
-# Gunicorn with generous timeout for PDF processing
+# Gunicorn with generous timeout for PDF processing + model loading
 CMD ["gunicorn", \
      "--bind", "0.0.0.0:8000", \
-     "--workers", "2", \
+     "--workers", "1", \
      "--threads", "4", \
-     "--timeout", "120", \
+     "--timeout", "300", \
      "--access-logfile", "-", \
      "run:app"]
