@@ -18,9 +18,12 @@ def generate_post_seo(post: dict) -> dict:
     """
     Generate SEO metadata for a single post.
     Returns a dict with all SEO fields needed by templates / API.
+    Uses database settings with config fallback.
     """
-    site_url = current_app.config["SITE_URL"]
-    site_name = current_app.config["SITE_NAME"]
+    from .settings_service import get_setting
+    
+    site_url = get_setting("site_url", current_app.config.get("SITE_URL", ""))
+    site_name = get_setting("site_name", current_app.config.get("SITE_NAME", "Memoria"))
 
     post_url = f"{site_url}/post/{post['slug']}"
 
@@ -57,7 +60,9 @@ def _generate_json_ld(post: dict, post_url: str, site_name: str) -> dict:
     Generate enhanced JSON-LD structured data for AI search engines.
     Includes BlogPosting with strong entity signals for better AI comprehension.
     """
-    site_url = current_app.config["SITE_URL"]
+    from .settings_service import get_setting
+    
+    site_url = get_setting("site_url", current_app.config.get("SITE_URL", ""))
     
     # Base BlogPosting schema
     json_ld = {
@@ -108,7 +113,9 @@ def _generate_json_ld(post: dict, post_url: str, site_name: str) -> dict:
 
 def generate_sitemap_xml() -> str:
     """Generate an XML sitemap for all published posts."""
-    site_url = current_app.config["SITE_URL"]
+    from .settings_service import get_setting
+    
+    site_url = get_setting("site_url", current_app.config.get("SITE_URL", ""))
 
     urlset = Element("urlset")
     urlset.set("xmlns", "http://www.sitemaps.org/schemas/sitemap/0.9")
@@ -137,14 +144,16 @@ def generate_sitemap_xml() -> str:
 def generate_rss_feed() -> str:
     """Generate an RSS 2.0 feed for published posts."""
     from feedgen.feed import FeedGenerator
+    from .settings_service import get_setting
 
-    site_url = current_app.config["SITE_URL"]
-    site_name = current_app.config["SITE_NAME"]
+    site_url = get_setting("site_url", current_app.config.get("SITE_URL", ""))
+    site_name = get_setting("site_name", current_app.config.get("SITE_NAME", "Memoria"))
+    site_description = get_setting("site_description", f"Latest posts from {site_name}")
 
     fg = FeedGenerator()
     fg.title(site_name)
     fg.link(href=site_url, rel="alternate")
-    fg.description(f"Latest posts from {site_name}")
+    fg.description(site_description)
     fg.language("en")
 
     result = list_posts(status="published", per_page=20)

@@ -29,6 +29,117 @@ _executor = ThreadPoolExecutor(max_workers=2)
 _tasks = {}  # task_id -> {"status": str, "message": str, "post_id": str|None}
 
 
+# ─── Settings ───────────────────────────────────────────
+
+
+@admin_bp.route("/settings", methods=["GET"])
+@login_required
+def settings():
+    """Display site settings editor."""
+    from app.services.settings_service import get_settings_with_metadata
+    
+    try:
+        settings = get_settings_with_metadata()
+        
+        if not settings:
+            flash("No settings found. Please run the database migration: migrations/002_site_settings.sql", "warning")
+            return render_template("admin/settings.html", settings_by_category={})
+        
+        # Group by category
+        grouped = {}
+        for setting in settings:
+            cat = setting.get("category", "general")
+            if cat not in grouped:
+                grouped[cat] = []
+            grouped[cat].append(setting)
+        
+        return render_template("admin/settings.html", settings_by_category=grouped)
+    except Exception as e:
+        logger.error(f"Failed to load settings: {e}")
+        flash(f"Error loading settings: {str(e)}. Make sure to run migrations/002_site_settings.sql in Supabase", "error")
+        return render_template("admin/settings.html", settings_by_category={})
+
+
+@admin_bp.route("/settings", methods=["POST"])
+@login_required
+def update_settings():
+    """Update site settings (text fields + optional icon upload)."""
+    from app.services.settings_service import update_multiple_settings, update_setting
+
+    # ── Handle icon image upload ─────────────────────────────────────
+    icon_uploaded = False
+    icon_file = request.files.get("site_icon_file")
+    if icon_file and icon_file.filename:
+        from werkzeug.utils import secure_filename as _sec
+        import uuid as _uuid
+        from app.services.blog_service import get_supabase
+
+        fname = _sec(icon_file.filename)
+        ext = fname.rsplit(".", 1)[-1].lower() if "." in fname else ""
+        allowed = {"png", "jpg", "jpeg", "gif", "webp", "svg", "ico"}
+
+        if ext not in allowed:
+            flash(f"Invalid icon format (.{ext}). Use PNG, JPG, SVG, ICO, GIF, or WebP.", "error")
+            return redirect(url_for("admin.settings"))
+
+        content_types = {
+            "png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg",
+            "gif": "image/gif", "webp": "image/webp", "svg": "image/svg+xml",
+            "ico": "image/x-icon",
+        }
+
+        try:
+            sb = get_supabase()
+            bucket = "blog-images"
+            uid = _uuid.uuid4().hex[:8]
+            path = f"site/icon_{uid}.{ext}"
+            file_bytes = icon_file.read()
+
+            if not file_bytes:
+                flash("Uploaded file is empty.", "error")
+                return redirect(url_for("admin.settings"))
+
+            sb.storage.from_(bucket).upload(
+                path=path,
+                file=file_bytes,
+                file_options={
+                    "content-type": content_types.get(ext, "image/png"),
+                    "upsert": "true",
+                },
+            )
+
+            public_url = sb.storage.from_(bucket).get_public_url(path)
+            update_setting("site_icon_url", public_url)
+            icon_uploaded = True
+            logger.info("Site icon uploaded: %s", public_url)
+        except Exception as e:
+            logger.error("Site icon upload failed: %s", e)
+            flash(f"Icon upload failed: {e}", "error")
+
+    # ── Handle text / color / toggle fields ──────────────────────────
+    updates = {}
+    for key, value in request.form.items():
+        if key.startswith("setting_"):
+            setting_key = key.replace("setting_", "")
+            # Skip site_icon_url if we just uploaded a new icon
+            # (the hidden field carries the OLD value and would overwrite it)
+            if setting_key == "site_icon_url" and icon_uploaded:
+                continue
+            updates[setting_key] = value
+
+    if updates and update_multiple_settings(updates):
+        flash("Settings updated successfully", "success")
+    elif updates:
+        flash("Failed to update settings", "error")
+    elif not icon_uploaded:
+        flash("No changes detected", "info")
+
+    return redirect(url_for("admin.settings"))
+
+
+# ─── Dashboard ──────────────────────────────────────────
+
+
 @admin_bp.route("/")
 @login_required
 def dashboard():

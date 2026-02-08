@@ -70,6 +70,31 @@ def create_app(config_class=Config):
 
     app.register_blueprint(blog_bp)
 
+    # --------------- Context Processors ---------------
+    @app.context_processor
+    def inject_settings():
+        """Inject database settings into all templates."""
+        try:
+            from .services.settings_service import get_all_settings
+            settings = get_all_settings()
+        except Exception:
+            settings = {}
+
+        # Fallback to config if settings not available or value is empty
+        def _s(key, fallback):
+            v = settings.get(key)
+            return v if v else fallback
+
+        return {
+            "site_name": _s("site_name", app.config.get("SITE_NAME", "Memoria")),
+            "site_url": _s("site_url", app.config.get("SITE_URL", "")),
+            "site_tagline": _s("site_tagline", ""),
+            "site_icon_url": settings.get("site_icon_url", ""),
+            "brand_icon_text": _s("brand_icon_text", "M"),
+            "brand_icon_bg": _s("brand_icon_bg", "#1C1917"),
+            "brand_icon_fg": _s("brand_icon_fg", "#F59E0B"),
+        }
+
     # --------------- Auto-create admin on first run ---------------
     with app.app_context():
         _ensure_admin(app)

@@ -50,7 +50,6 @@ def index():
         current_tag=tag,
         search=search,
         all_tags=all_tags,
-        site_name=current_app.config["SITE_NAME"],
     )
 
 
@@ -78,7 +77,6 @@ def post_detail(slug):
         seo=seo,
         reading_time=reading_time,
         json_ld=json.dumps(seo["json_ld"]),
-        site_name=current_app.config["SITE_NAME"],
     )
 
 
@@ -108,7 +106,6 @@ def tag_page(tag):
         current_tag=tag,
         search=None,
         all_tags=all_tags,
-        site_name=current_app.config["SITE_NAME"],
     )
 
 
@@ -133,7 +130,9 @@ def rss():
 @blog_bp.route("/robots.txt")
 def robots():
     """Robots.txt for search engine crawlers."""
-    site_url = current_app.config.get("SITE_URL", "http://localhost:8000")
+    from app.services.settings_service import get_setting
+    
+    site_url = get_setting("site_url", current_app.config.get("SITE_URL", "http://localhost:8000"))
     robots_txt = f"""User-agent: *
 Allow: /
 Disallow: /admin/
@@ -152,11 +151,11 @@ Sitemap: {site_url}/sitemap.xml
 def not_found(e):
     if request.path.startswith("/api/"):
         return {"error": "Not found"}, 404
-    return render_template("blog/404.html", site_name=current_app.config["SITE_NAME"]), 404
+    return render_template("blog/404.html"), 404
 
 
 @blog_bp.app_errorhandler(500)
 def server_error(e):
     if request.path.startswith("/api/"):
         return {"error": "Internal server error"}, 500
-    return render_template("blog/500.html", site_name=current_app.config["SITE_NAME"]), 500
+    return render_template("blog/500.html"), 500

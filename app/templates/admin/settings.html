@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block title %}Settings · {{ site_name }}{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+{% endblock %}
+
+{% block content %}
+<header class="admin-header">
+    <h1>Site Settings</h1>
+    <div class="admin-actions">
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-ghost">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+            Back to Dashboard
+        </a>
+    </div>
+</header>
+
+{% if settings_by_category %}
+<form method="POST" action="{{ url_for('admin.update_settings') }}" enctype="multipart/form-data" class="settings-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% for category, settings in settings_by_category.items() %}
+    <section class="settings-section">
+        <h2 class="settings-category-title">{{ category.replace('_', ' ').title() }}</h2>
+        
+        <div class="settings-grid">
+            {% for setting in settings %}
+            <div class="setting-item{% if setting.key == 'site_icon_url' %} setting-icon-upload{% endif %}">
+                <label for="{{ setting.key }}" class="setting-label">
+                    {{ setting.label }}
+                    <span class="setting-hint">{{ setting.description }}</span>
+                </label>
+                
+                {% if setting.key == 'site_icon_url' %}
+                    {# ── Icon upload with live preview ── #}
+                    <div class="icon-upload-group">
+                        <div class="icon-preview" id="icon-preview">
+                            {% if setting.value %}
+                                <img src="{{ setting.value }}" alt="Current site icon" id="icon-preview-img">
+                            {% else %}
+                                <span class="icon-placeholder" id="icon-placeholder">No icon</span>
+                            {% endif %}
+                        </div>
+                        <div class="icon-upload-controls">
+                            <label class="btn btn-ghost btn-small icon-upload-btn">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                Upload icon
+                                <input type="file" name="site_icon_file" id="site_icon_file"
+                                       accept="image/png,image/jpeg,image/svg+xml,image/webp,image/gif,image/x-icon"
+                                       style="display:none"
+                                       onchange="previewIcon(this)">
+                            </label>
+                            {% if setting.value %}
+                            <button type="button" class="btn btn-ghost btn-small btn-danger-text" onclick="clearIcon()">Remove</button>
+                            {% endif %}
+                        </div>
+                        {# Keep a hidden text field so the URL persists if no new file is uploaded #}
+                        <input type="hidden" name="setting_site_icon_url" id="site_icon_url_hidden" value="{{ setting.value }}">
+                    </div>
+
+                {% elif setting.value_type == 'boolean' %}
+                    <label class="toggle-switch">
+                        <input type="checkbox" 
+                               name="setting_{{ setting.key }}" 
+                               id="{{ setting.key }}"
+                               value="true"
+                               {% if setting.value in ['true', '1', 'yes'] %}checked{% endif %}>
+                        <span class="toggle-slider"></span>
+                    </label>
+                
+                {% elif setting.value_type == 'text' %}
+                    <textarea name="setting_{{ setting.key }}" 
+                              id="{{ setting.key }}" 
+                              rows="3">{{ setting.value }}</textarea>
+                
+                {% elif setting.value_type == 'integer' %}
+                    <input type="number" 
+                           name="setting_{{ setting.key }}" 
+                           id="{{ setting.key }}" 
+                           value="{{ setting.value }}">
+                
+                {% elif setting.key in ['theme_accent', 'theme_accent_hover', 'theme_bg', 'theme_text', 'brand_icon_bg', 'brand_icon_fg'] %}
+                    <div class="color-input-group">
+                        <input type="color" 
+                               name="setting_{{ setting.key }}" 
+                               id="{{ setting.key }}" 
+                               value="{{ setting.value }}"
+                               class="color-input">
+                        <input type="text" 
+                               value="{{ setting.value }}"
+                               class="color-text"
+                               readonly>
+                    </div>
+                
+                {% else %}
+                    <input type="text" 
+                           name="setting_{{ setting.key }}" 
+                           id="{{ setting.key }}" 
+                           value="{{ setting.value }}">
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% endfor %}
+    
+    <div class="settings-actions">
+        <button type="submit" class="btn btn-primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            Save Settings
+        </button>
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-ghost">Cancel</a>
+    </div>
+</form>
+{% else %}
+<div class="empty-state" style="padding: 4rem 2rem; text-align: center;">
+    <h2>No Settings Configured</h2>
+    <p>Run the database migration to initialize site settings:</p>
+    <ol style="text-align: left; max-width: 600px; margin: 1.5rem auto; line-height: 1.8;">
+        <li>Open Supabase Dashboard → SQL Editor</li>
+        <li>Create a new query</li>
+        <li>Copy and paste contents of <code style="background: var(--c-code-bg); padding: 0.2em 0.4em; border-radius: 3px;">migrations/002_site_settings.sql</code></li>
+        <li>Click "Run" to execute the migration</li>
+        <li>Refresh this page</li>
+    </ol>
+    <a href="{{ url_for('admin.dashboard') }}" class="btn" style="margin-top: 1rem;">Back to Dashboard</a>
+</div>
+{% endif %}
+
+<script>
+// Sync color picker with text input
+document.querySelectorAll('.color-input').forEach(input => {
+    const textInput = input.nextElementSibling;
+    input.addEventListener('input', (e) => {
+        textInput.value = e.target.value;
+    });
+});
+
+// Preview uploaded icon
+function previewIcon(input) {
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const preview = document.getElementById('icon-preview');
+            preview.innerHTML = '<img src="' + e.target.result + '" alt="Icon preview" id="icon-preview-img">';
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+
+// Clear icon — set hidden field to empty so the save will blank it
+function clearIcon() {
+    document.getElementById('site_icon_url_hidden').value = '';
+    document.getElementById('icon-preview').innerHTML = '<span class="icon-placeholder" id="icon-placeholder">No icon</span>';
+    // Reset file input
+    const fileInput = document.getElementById('site_icon_file');
+    if (fileInput) fileInput.value = '';
+}
+</script>
+{% endblock %}

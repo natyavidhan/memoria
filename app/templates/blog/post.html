@@ -3,7 +3,7 @@
 {% block meta %}
 <title>{{ seo.title }}</title>
 <meta name="description" content="{{ seo.meta_description }}">
-<meta name="author" content="{{ config.SITE_NAME }}">
+<meta name="author" content="{{ site_name }}">
 {% if seo.keywords %}<meta name="keywords" content="{{ seo.keywords }}">{% endif %}
 <link rel="canonical" href="{{ seo.canonical_url }}">
 {% for key, val in seo.og.items() %}

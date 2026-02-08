@@ -160,6 +160,20 @@ main {
     font-size: 1rem;
     line-height: 1;
     flex-shrink: 0;
+    overflow: hidden;
+}
+
+.brand-mark img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: inherit;
+}
+
+/* When brand-mark has an image, remove text styles */
+.brand-mark:has(img) {
+    background: transparent;
+    padding: 0;
 }
 
 .nav-links {
@@ -386,6 +400,12 @@ input::placeholder, textarea::placeholder {
     height: 44px;
     font-size: 1.4rem;
     margin: 0 auto 0.75rem;
+    overflow: hidden;
+}
+
+.auth-header .brand-mark:has(img) {
+    background: transparent;
+    border-radius: 8px;
 }
 
 .auth-header h1 {

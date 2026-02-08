@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Sign In · {{ config.SITE_NAME }}{% endblock %}
+{% block title %}Sign In · {{ site_name }}{% endblock %}
 {% block body_class %}auth-page{% endblock %}
 
 {% block nav %}{% endblock %}
@@ -8,8 +8,14 @@
 <div class="auth-container">
     <div class="auth-card">
         <div class="auth-header">
-            <div class="brand-mark" aria-hidden="true">M</div>
-            <h1>Memoria</h1>
+            <div class="brand-mark" aria-hidden="true">
+                {% if site_icon_url %}
+                    <img src="{{ site_icon_url }}" alt="{{ site_name }} icon">
+                {% else %}
+                    {{ brand_icon_text }}
+                {% endif %}
+            </div>
+            <h1>{{ site_name }}</h1>
             <p>Sign in to your admin account</p>
         </div>
 

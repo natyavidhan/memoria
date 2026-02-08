@@ -4,23 +4,27 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     {% block meta %}
-    <title>{% block title %}{{ config.SITE_NAME|default("Memoria") }}{% endblock %}</title>
-    <meta name="description" content="{% block description %}AI-powered academic blog engine{% endblock %}">
-    <meta name="author" content="{{ config.SITE_NAME }}">
-    <meta property="og:site_name" content="{{ config.SITE_NAME }}">
+    <title>{% block title %}{{ site_name|default("Memoria") }}{% endblock %}</title>
+    <meta name="description" content="{% block description %}{{ site_tagline|default("AI-powered academic blog engine") }}{% endblock %}">
+    <meta name="author" content="{{ site_name }}">
+    <meta property="og:site_name" content="{{ site_name }}">
     <meta property="og:type" content="website">
     {% endblock %}
+    {% if site_icon_url %}
+    <link rel="icon" href="{{ site_icon_url }}" type="image/png">
+    {% else %}
     <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+    {% endif %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <!-- Organization Schema for AI entity recognition -->
     <script type="application/ld+json">
     {
         "@context": "https://schema.org",
         "@type": "Organization",
-        "name": "{{ config.SITE_NAME }}",
-        "url": "{{ config.SITE_URL }}",
-        "logo": "{{ config.SITE_URL }}/static/img/favicon.svg",
-        "description": "AI-powered academic blog engine focusing on clear, structured, and authoritative content",
+        "name": "{{ site_name }}",
+        "url": "{{ site_url }}",
+        "logo": "{% if site_icon_url %}{{ site_icon_url }}{% else %}{{ site_url }}/static/img/favicon.svg{% endif %}",
+        "description": "{{ site_tagline }}",
         "sameAs": []
     }
     </script>
@@ -28,11 +32,11 @@
     {
         "@context": "https://schema.org",
         "@type": "WebSite",
-        "name": "{{ config.SITE_NAME }}",
-        "url": "{{ config.SITE_URL }}",
+        "name": "{{ site_name }}",
+        "url": "{{ site_url }}",
         "potentialAction": {
             "@type": "SearchAction",
-            "target": "{{ config.SITE_URL }}/?q={search_term_string}",
+            "target": "{{ site_url }}/?q={search_term_string}",
             "query-input": "required name=search_term_string"
         }
     }
@@ -43,9 +47,15 @@
     {% block nav %}
     <nav class="navbar" role="navigation" aria-label="Main navigation">
         <div class="container nav-container">
-            <a href="{{ url_for('blog.index') }}" class="nav-brand" aria-label="{{ config.SITE_NAME }} home">
-                <span class="brand-mark" aria-hidden="true">M</span>
-                {{ config.SITE_NAME }}
+            <a href="{{ url_for('blog.index') }}" class="nav-brand" aria-label="{{ site_name }} home">
+                <span class="brand-mark" aria-hidden="true" {% if not site_icon_url %}style="background: {{ brand_icon_bg }}; color: {{ brand_icon_fg }};"{% endif %}>
+                    {% if site_icon_url %}
+                        <img src="{{ site_icon_url }}" alt="{{ site_name }} icon">
+                    {% else %}
+                        {{ brand_icon_text }}
+                    {% endif %}
+                </span>
+                {{ site_name }}
             </a>
             <div class="nav-links">
                 <a href="{{ url_for('blog.index') }}">Blog</a>
@@ -78,7 +88,7 @@
 
     <footer class="site-footer">
         <div class="container">
-            <p>&copy; {{ config.SITE_NAME }} · Built with <a href="https://github.com/your-repo/memoria">Memoria</a></p>
+            <p>&copy; {{ site_name }} · Built with <a href="https://github.com/your-repo/memoria">Memoria</a></p>
         </div>
     </footer>
 
