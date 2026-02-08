@@ -217,7 +217,7 @@ def _process_pdf_task(app, task_id: str, file_bytes: bytes, filename: str):
                 caption_data = caption_image(img.data, img.ext)
 
                 # Upload to Supabase
-                public_url = upload_image_to_supabase(
+                public_url, storage_path = upload_image_to_supabase(
                     img.data, img.ext, temp_slug, idx
                 )
 
@@ -229,7 +229,7 @@ def _process_pdf_task(app, task_id: str, file_bytes: bytes, filename: str):
                         "context": caption_data["context"],
                         "page": img.page,
                         "position": img.position,
-                        "storage_path": f"posts/{temp_slug}/img_{idx}.{img.ext}",
+                        "storage_path": storage_path or "",
                     }
                 )
 

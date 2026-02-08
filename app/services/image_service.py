@@ -148,10 +148,10 @@ def upload_image_to_supabase(
     ext: str,
     slug: str,
     index: int,
-) -> Optional[str]:
+) -> tuple[Optional[str], Optional[str]]:
     """
     Upload an image to Supabase Storage.
-    Returns the public URL, or None on failure.
+    Returns (public_url, storage_path), or (None, None) on failure.
     """
     from .blog_service import get_supabase
 
@@ -183,11 +183,11 @@ def upload_image_to_supabase(
         # Get public URL
         public_url = sb.storage.from_(bucket).get_public_url(path)
         logger.info("Image uploaded: %s", public_url)
-        return public_url
+        return public_url, path
 
     except Exception as e:
         logger.error("Image upload to Supabase failed: %s", e)
-        return None
+        return None, None
 
 
 def upload_user_image(file_bytes: bytes, filename: str, slug: str) -> Optional[dict]:
@@ -204,7 +204,7 @@ def upload_user_image(file_bytes: bytes, filename: str, slug: str) -> Optional[d
 
     # Upload to Supabase
     idx = uuid.uuid4().hex[:6]
-    public_url = upload_image_to_supabase(
+    public_url, storage_path = upload_image_to_supabase(
         file_bytes, ext, slug, idx
     )
 
@@ -216,5 +216,5 @@ def upload_user_image(file_bytes: bytes, filename: str, slug: str) -> Optional[d
         "caption": caption_data["caption"],
         "alt_text": caption_data["alt_text"],
         "context": caption_data["context"],
-        "storage_path": f"posts/{slug}/{idx}_img_{idx}.{ext}",
+        "storage_path": storage_path,
     }
